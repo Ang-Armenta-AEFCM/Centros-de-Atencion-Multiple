@@ -7,6 +7,8 @@ const mainKeys=Object.keys(fields), sexLabels=['Hombres','Mujeres','Total report
 const colors={CAM:'#611232',UDEEI:'#1e5b4f'}, ramp=['#e6d194','#c39341','#b04a65','#611232'], noData='#9c9e9c';
 const byCct=new Map(records.map(r=>[r.cct,r])); let selected=[],active=null,bands=[],metricLabel='',screenPoints=[];
 const uniq=(arr)=>Array.from(new Set(arr)).sort((a,b)=>a.localeCompare(b,'es'));
+const countCct=arr=>new Set(arr.map(r=>r.cct)).size;
+const countInmuebles=arr=>new Set(arr.map(r=>window.INMUEBLES[r.cct]).filter(Boolean)).size;
 function fillSelect(id,options,first,prev){const el=$(id);el.replaceChildren();if(first)el.add(new Option(first,'all'));for(const v of options)el.add(new Option(v,v));const value=prev??'all';if([...el.options].some(o=>o.value===value))el.value=value;}
 function init(){
  fillSelect('borough',uniq(records.map(r=>r.alcaldia)),'Todas las alcaldías'); fillSelect('shift',uniq(records.map(r=>r.turno)),'Todos los turnos');fillSelect('funding',uniq(records.map(r=>r.sostenimiento)),'Todos los sostenimientos');
@@ -39,7 +41,7 @@ function update(){
  $('disFilters').classList.toggle('hidden',currentMetric()!=='dis');metricLabel=describeMetric();
  if(active&&!selected.some(r=>r.cct===active))closeDetail();
  if(!$('detail').classList.contains('hidden')&&!active)closeDetail();
- $('filterStatus').textContent=`${selected.length.toLocaleString('es-MX')} CCT en la selección · ${selected.length.toLocaleString('es-MX')} con coordenadas`;
+ $('filterStatus').textContent=`${fmt(countInmuebles(selected))} CCT principales (inmuebles) · ${fmt(countCct(selected))} CCT únicos · ${fmt(countCct(selected))} con coordenadas`;
  makeBands();renderLegend();renderOverview();renderBoroughs();renderMap();
  $('methodNote').textContent=(currentMetric()==='dis'?'Condiciones de CAM: el símbolo gris representa N/D (cero o no disponible). Los totales reportados no se recalculan; no representan personas únicas si se combinan condiciones. ':'CAM: ceros y faltantes se muestran como N/D. UDEEI: se conservan los ceros reportados. ')+(type==='all'?'Los totales se presentan por separado para evitar sumar servicios no equivalentes. ':'')+'Las sumas incluyen únicamente datos disponibles.';
 }
@@ -63,15 +65,15 @@ function aggregate(arr,fn){const v=arr.map(fn).filter(x=>x!==null&&x!==undefined
 function statCard(title,value,foot=''){return `<div class="stat"><strong>${esc(value)}</strong><span>${esc(title)}</span>${foot?'<small>'+esc(foot)+'</small>':''}</div>`}
 function groupData(){const service=$('service').value;return ['CAM','UDEEI'].filter(t=>service==='all'||t===service).map(t=>[t,selected.filter(r=>r.tipo===t)])}
 function renderOverview(){let html='';for(const [type,arr] of groupData()){
- let items=statCard('CCT',fmt(arr.length));for(const k of ['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT','GRUPOS_TOT']){
+ let items=statCard('CCT principal (inmueble)',fmt(countInmuebles(arr)))+statCard('CCT únicos',fmt(countCct(arr)));for(const k of ['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT','GRUPOS_TOT']){
  const a=aggregate(arr,r=>r.stats[k]);items+=statCard(fields[k],fmt(a.sum),a.valid<a.total?`${a.valid}/${a.total} CCT con dato`:(type==='UDEEI'&&k==='GRUPOS_TOT'?'Reportado en 911':''));
  }if(currentMetric()!=='distribution'&&!['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT','GRUPOS_TOT'].includes(currentMetric())){const a=aggregate(arr,valueOf);items+=statCard('Variable seleccionada',fmt(a.sum),`${a.valid}/${a.total} CCT con dato`)}
  html+=`<div class="overview-group"><h2>${type==='CAM'?'CAM · Estadística 911 2024–2025':'UDEEI · Estadística 911 2024–2025'}</h2><div class="stat-grid">${items}</div></div>`
  }$('overview').innerHTML=html;
 }
 const ntd=v=>`<td class="number">${esc(fmt(v))}</td>`;
-function renderBoroughs(){let rows='';const showMetric=currentMetric()!=='distribution';for(const [type,arr] of groupData())for(const b of uniq(arr.map(r=>r.alcaldia))){const sub=arr.filter(r=>r.alcaldia===b);rows+=`<tr><td>${esc(b)}</td><td>${type}</td>${ntd(sub.length)}${['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT'].map(k=>ntd(aggregate(sub,r=>r.stats[k]).sum)).join('')}${showMetric?ntd(aggregate(sub,valueOf).sum):''}</tr>`}
- $('boroughTable').innerHTML=`<thead><tr><th>Alcaldía</th><th>Servicio</th><th class="number">CCT</th><th class="number">Matrícula</th><th class="number">Hombres</th><th class="number">Mujeres</th><th class="number">Docentes</th><th class="number">Personal</th>${showMetric?'<th class="number">Variable seleccionada</th>':''}</tr></thead><tbody>${rows||'<tr><td colspan="9">Sin resultados para los filtros.</td></tr>'}</tbody>`
+function renderBoroughs(){let rows='';const showMetric=currentMetric()!=='distribution';for(const [type,arr] of groupData())for(const b of uniq(arr.map(r=>r.alcaldia))){const sub=arr.filter(r=>r.alcaldia===b);rows+=`<tr><td>${esc(b)}</td><td>${type}</td>${ntd(countInmuebles(sub))}${ntd(countCct(sub))}${['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT'].map(k=>ntd(aggregate(sub,r=>r.stats[k]).sum)).join('')}${showMetric?ntd(aggregate(sub,valueOf).sum):''}</tr>`}
+ $('boroughTable').innerHTML=`<thead><tr><th>Alcaldía</th><th>Servicio</th><th class="number">CCT principal (inmueble)</th><th class="number">CCT únicos</th><th class="number">Matrícula</th><th class="number">Hombres</th><th class="number">Mujeres</th><th class="number">Docentes</th><th class="number">Personal</th>${showMetric?'<th class="number">Variable seleccionada</th>':''}</tr></thead><tbody>${rows||'<tr><td colspan="10">Sin resultados para los filtros.</td></tr>'}</tbody>`
 }
 function fieldTable(rows){return '<table class="field-table"><tbody>'+rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v??'N/D')}</td></tr>`).join('')+'</tbody></table>'}
 function section(label,inner,open=false){return `<details${open?' open':''}><summary>${esc(label)}</summary><div>${inner}</div></details>`}
@@ -120,7 +122,7 @@ function pathTerritory(t){ctx.beginPath();for(const poly of t.rings)for(const ri
 function draw(){
  if(!width||!height||!ready)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#eee6d7';ctx.fillRect(0,0,width,height);
  let street=0;try{street=drawTiles()}catch(error){console.warn('Mapa de calles no disponible:',error);$('mapStatus').textContent='Calles Esri no disponibles · límites y CCT activos';$('attribution').textContent='Límites de alcaldías · INEGI | Coordenadas DPE'}
- for(const t of projected){pathTerritory(t);const selectedB=$('borough').value!=='all'&&normalize($('borough').value)===normalize(t.name);ctx.fillStyle=street?(selectedB?'#dfcc83aa':'#f5ebd41a'):(selectedB?'#e4d6ae':'#faf6ed');ctx.fill('evenodd');ctx.strokeStyle=selectedB?'#a57f2c':'#b8ab91';ctx.lineWidth=selectedB?2:1.05;ctx.stroke()}
+ for(const t of projected){pathTerritory(t);const selectedB=$('borough').value!=='all'&&normalize($('borough').value)===normalize(t.name);ctx.fillStyle=street?(selectedB?'#dfcc83aa':'#f5ebd41a'):(selectedB?'#e4d6ae':'#faf6ed');ctx.fill('evenodd');ctx.strokeStyle=selectedB?'#a57f2c':'rgba(133,122,103,0.49)';ctx.lineWidth=selectedB?2:0.8;ctx.stroke()}
  ctx.beginPath();outline.forEach((v,i)=>{const p=toScreen(v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});ctx.closePath();ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#fffef8';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#611232';ctx.lineWidth=3;ctx.stroke();
  if(zoom<14.6){ctx.font=`${zoom<10.5?9:10}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';for(const t of projected){const p=toScreen(t.label);if(p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.strokeStyle='#fffef7df';ctx.lineWidth=3;ctx.strokeText(t.name,p.x,p.y);ctx.fillStyle='#6b665a';ctx.fillText(t.name,p.x,p.y)}}
  screenPoints=[];const radius=Math.max(4,Math.min(8.5,4.6+(zoom-10.5)*.55));
