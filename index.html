@@ -39,11 +39,10 @@
       <div class="legend-body" id="legend"></div>
     </details>
     <div class="map-area" id="mapArea">
-      <canvas id="map" tabindex="0" aria-label="Mapa de la Ciudad de México. Usa flechas para desplazar y signos más o menos para zoom. La tabla permite seleccionar cualquier CCT."></canvas>
+      <canvas id="map" tabindex="0" aria-label="Mapa de la Ciudad de México. Usa flechas para desplazar y signos más o menos para zoom. El buscador permite localizar cualquier CCT."></canvas>
       <div class="zoom"><button type="button" id="zoomIn" aria-label="Acercar">+</button><button type="button" id="zoomOut" aria-label="Alejar">−</button></div>
-      <div class="basemap"><label for="base">Mapa base</label><select id="base"><option value="local">Cartografía local</option><option value="esri">Esri · Calles</option></select></div>
       <div id="mapStatus" class="map-status" aria-live="polite"></div>
-      <div id="attribution" class="attribution">Límites de alcaldías · INEGI | Coordenadas DPE</div>
+      <div id="attribution" class="attribution">Esri World Street Map | Límites INEGI | Coordenadas DPE</div>
       <div class="scale" id="scale"></div>
     </div>
   </section>
@@ -52,9 +51,6 @@
     <div class="section-head"><h2>Resumen de la selección</h2><button id="export" class="secondary">Descargar CSV de selección</button></div>
     <h3>Distribución por alcaldía y servicio</h3>
     <div class="table-scroll"><table id="boroughTable"></table></div>
-    <h3>Centros de trabajo</h3>
-    <div class="table-scroll list-scroll"><table id="schoolTable"></table></div>
-    <div class="pagination"><button id="prev" class="secondary">Anterior</button><span id="pageInfo"></span><button id="next" class="secondary">Siguiente</button></div>
   </section>
 </main>
 <aside class="detail hidden" id="detail" aria-label="Ficha del centro de trabajo">
@@ -67,7 +63,7 @@
     <li><strong>Estadística 911 · inicio 2024–2025:</strong> 93 CCT CAM, incluidos 6 particulares. Totales de matrícula, grupos, docentes, directores, apoyo y personal cruzados por CCT y turno.</li>
     <li><strong>Base especialudeiii:</strong> 604 CCT con coordenadas DPE; desglose de matrícula y grupos por nivel. Los 511 CCT con nivel «Especial - USAER» tienen denominación UDEEI.</li>
     <li><strong>Base encontradosdiscapacidad:</strong> 87 CCT CAM federales con condiciones reportadas por nivel y sexo. Los seis particulares no tienen información de estas condiciones.</li>
-    <li><strong>Cartografía:</strong> límites de alcaldías de referencia INEGI. El mapa de calles Esri es opcional y requiere conexión; los puntos y límites locales funcionan sin internet.</li>
+    <li><strong>Cartografía:</strong> límites de alcaldías de referencia INEGI. El mapa de calles Esri es fijo y requiere conexión; los puntos y límites se conservan visibles si el servicio no está disponible.</li>
   </ul>
   <h3>Criterios de presentación</h3>
   <p>En los CAM, tanto cero como ausencia de información se representan como N/D, por criterio solicitado. No equivale a afirmar inexistencia de estudiantes o personal. Para UDEEI se conservan los ceros reportados; grupos = 0 en la fuente y no se interpreta como ausencia de atención.</p>

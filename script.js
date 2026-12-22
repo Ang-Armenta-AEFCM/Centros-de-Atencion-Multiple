@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), fmt=v=>v===null||v===undefined?'N/D':Nu
 const fields={ALU_TOTAL:'Matrícula total',ALU_HOM_TOT:'Hombres',ALU_MUJ_TOT:'Mujeres',DOCENTES:'Docentes',DIRECTORES:'Directores',APOYO:'Personal de apoyo',PERSONAL_TOT:'Personal total',GRUPOS_TOT:'Grupos'};
 const mainKeys=Object.keys(fields), sexLabels=['Hombres','Mujeres','Total reportado'];
 const colors={CAM:'#611232',UDEEI:'#1e5b4f'}, ramp=['#e6d194','#c39341','#b04a65','#611232'], noData='#9c9e9c';
-const byCct=new Map(records.map(r=>[r.cct,r])); let selected=[],page=0,active=null,bands=[],metricLabel='',screenPoints=[];
+const byCct=new Map(records.map(r=>[r.cct,r])); let selected=[],active=null,bands=[],metricLabel='',screenPoints=[];
 const uniq=(arr)=>Array.from(new Set(arr)).sort((a,b)=>a.localeCompare(b,'es'));
 function fillSelect(id,options,first,prev){const el=$(id);el.replaceChildren();if(first)el.add(new Option(first,'all'));for(const v of options)el.add(new Option(v,v));const value=prev??'all';if([...el.options].some(o=>o.value===value))el.value=value;}
 function init(){
@@ -14,8 +14,8 @@ function init(){
  $('search').addEventListener('input',update);$('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&selected.length){e.preventDefault();if(selected.length===1)focusCct(selected[0]);else fitRecords(selected)}});
  $('clear').addEventListener('click',()=>{$('service').value='CAM';for(const id of ['borough','shift','funding'])$(id).value='all';$('search').value='';makeMetrics();$('level').value='2';$('condition').value='6';$('sex').value='2';closeDetail();update();fitCity()});
  $('resetMap').addEventListener('click',fitCity);$('closeDetail').addEventListener('click',closeDetail);$('sources').addEventListener('click',()=>$('sourceDialog').showModal());$('closeSources').addEventListener('click',()=>$('sourceDialog').close());
- $('prev').onclick=()=>{if(page>0){page--;renderSchools()}};$('next').onclick=()=>{if((page+1)*30<selected.length){page++;renderSchools()}};$('export').onclick=exportCSV;
- $('base').onchange=()=>{renderMap()};$('zoomIn').onclick=()=>zoomAt(1,width/2,height/2);$('zoomOut').onclick=()=>zoomAt(-1,width/2,height/2);
+ $('export').onclick=exportCSV;
+ $('zoomIn').onclick=()=>zoomAt(1,width/2,height/2);$('zoomOut').onclick=()=>zoomAt(-1,width/2,height/2);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sourceDialog').open)closeDetail()});
  resize();fitCity();update();
 }
@@ -34,13 +34,13 @@ function valueOf(r){
 }
 function describeMetric(){return currentMetric()==='dis'?`${conditions[+$('condition').value]} · ${levels[+$('level').value]} · ${sexLabels[+$('sex').value]}`:$('metric').selectedOptions[0].textContent}
 function update(){
- page=0;let type=$('service').value,b=$('borough').value,t=$('shift').value,f=$('funding').value,q=normalize($('search').value);
+ let type=$('service').value,b=$('borough').value,t=$('shift').value,f=$('funding').value,q=normalize($('search').value);
  selected=records.filter(r=>(type==='all'||r.tipo===type)&&(b==='all'||r.alcaldia===b)&&(t==='all'||r.turno===t)&&(f==='all'||r.sostenimiento===f)&&(!q||normalize(r.cct+' '+r.nombre).includes(q))).sort((a,b)=>a.alcaldia.localeCompare(b.alcaldia,'es')||a.cct.localeCompare(b.cct));
  $('disFilters').classList.toggle('hidden',currentMetric()!=='dis');metricLabel=describeMetric();
  if(active&&!selected.some(r=>r.cct===active))closeDetail();
  if(!$('detail').classList.contains('hidden')&&!active)closeDetail();
  $('filterStatus').textContent=`${selected.length.toLocaleString('es-MX')} CCT en la selección · ${selected.length.toLocaleString('es-MX')} con coordenadas`;
- makeBands();renderLegend();renderOverview();renderBoroughs();renderSchools();renderMap();
+ makeBands();renderLegend();renderOverview();renderBoroughs();renderMap();
  $('methodNote').textContent=(currentMetric()==='dis'?'Condiciones de CAM: el símbolo gris representa N/D (cero o no disponible). Los totales reportados no se recalculan; no representan personas únicas si se combinan condiciones. ':'CAM: ceros y faltantes se muestran como N/D. UDEEI: se conservan los ceros reportados. ')+(type==='all'?'Los totales se presentan por separado para evitar sumar servicios no equivalentes. ':'')+'Las sumas incluyen únicamente datos disponibles.';
 }
 function makeBands(){
@@ -57,7 +57,7 @@ function renderLegend(){
  const item=(color,label,square=false)=>`<span class="legend-item"><i class="symbol ${square?'square':''}" style="background:${color}"></i>${esc(label)}</span>`;
  if(dist){if($('service').value!=='UDEEI')html+=item(colors.CAM,'CAM');if($('service').value!=='CAM')html+=item(colors.UDEEI,'UDEEI',true)}
  else{for(const b of bands){const count=selected.filter(r=>{let v=valueOf(r);return v!==null&&v>=b.lo&&v<=b.hi}).length;html+=item(b.color,(b.lo===b.hi?fmt(b.lo):fmt(b.lo)+'–'+fmt(b.hi))+' ('+count+' CCT)')}html+=item(noData,'N/D ('+selected.filter(r=>valueOf(r)===null).length+' CCT)');if($('service').value==='all')html+='<span class="legend-explain">Círculo: CAM · Cuadrado: UDEEI</span>'}
- html+='<span class="legend-explain">Selecciona un punto para abrir su ficha.</span>';$('legend').innerHTML=html;$('legendCaption').textContent=metricLabel;
+ html+='<span class="legend-item"><i style="display:inline-block;width:19px;border-top:3px solid #611232"></i>Límite de la CDMX</span><span class="legend-explain">Selecciona un punto para abrir su ficha.</span>';$('legend').innerHTML=html;$('legendCaption').textContent=metricLabel;
 }
 function aggregate(arr,fn){const v=arr.map(fn).filter(x=>x!==null&&x!==undefined);return {sum:v.length?v.reduce((a,b)=>a+b,0):null,valid:v.length,total:arr.length}}
 function statCard(title,value,foot=''){return `<div class="stat"><strong>${esc(value)}</strong><span>${esc(title)}</span>${foot?'<small>'+esc(foot)+'</small>':''}</div>`}
@@ -72,10 +72,6 @@ function renderOverview(){let html='';for(const [type,arr] of groupData()){
 const ntd=v=>`<td class="number">${esc(fmt(v))}</td>`;
 function renderBoroughs(){let rows='';const showMetric=currentMetric()!=='distribution';for(const [type,arr] of groupData())for(const b of uniq(arr.map(r=>r.alcaldia))){const sub=arr.filter(r=>r.alcaldia===b);rows+=`<tr><td>${esc(b)}</td><td>${type}</td>${ntd(sub.length)}${['ALU_TOTAL','ALU_HOM_TOT','ALU_MUJ_TOT','DOCENTES','PERSONAL_TOT'].map(k=>ntd(aggregate(sub,r=>r.stats[k]).sum)).join('')}${showMetric?ntd(aggregate(sub,valueOf).sum):''}</tr>`}
  $('boroughTable').innerHTML=`<thead><tr><th>Alcaldía</th><th>Servicio</th><th class="number">CCT</th><th class="number">Matrícula</th><th class="number">Hombres</th><th class="number">Mujeres</th><th class="number">Docentes</th><th class="number">Personal</th>${showMetric?'<th class="number">Variable seleccionada</th>':''}</tr></thead><tbody>${rows||'<tr><td colspan="9">Sin resultados para los filtros.</td></tr>'}</tbody>`
-}
-function renderSchools(){const subset=selected.slice(page*30,(page+1)*30), showMetric=currentMetric()!=='distribution';$('schoolTable').innerHTML=`<thead><tr><th>CCT</th><th>Nombre</th><th>Servicio</th><th>Alcaldía</th><th>Turno</th><th class="number">Matrícula</th><th class="number">Docentes</th>${showMetric?'<th class="number">Variable seleccionada</th>':''}</tr></thead><tbody>${subset.map(r=>`<tr><td><button class="link" data-cct="${r.cct}">${r.cct}</button></td><td>${esc(r.nombre)}</td><td><span class="service-tag ${r.tipo==='UDEEI'?'ude':''}">${r.tipo}</span></td><td>${esc(r.alcaldia)}</td><td>${esc(r.turno)}</td>${ntd(r.stats.ALU_TOTAL)}${ntd(r.stats.DOCENTES)}${showMetric?ntd(valueOf(r)):''}</tr>`).join('')||'<tr><td colspan="8">Sin resultados.</td></tr>'}</tbody>`;
- $('schoolTable').querySelectorAll('[data-cct]').forEach(btn=>btn.onclick=()=>{focusCct(byCct.get(btn.dataset.cct));$('mapArea').scrollIntoView({block:'center',behavior:'smooth'})});
- $('pageInfo').textContent=selected.length?`${page*30+1}–${Math.min((page+1)*30,selected.length)} de ${selected.length}`:'0 resultados';$('prev').disabled=page===0;$('next').disabled=(page+1)*30>=selected.length;
 }
 function fieldTable(rows){return '<table class="field-table"><tbody>'+rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v??'N/D')}</td></tr>`).join('')+'</tbody></table>'}
 function section(label,inner,open=false){return `<details${open?' open':''}><summary>${esc(label)}</summary><div>${inner}</div></details>`}
@@ -111,6 +107,7 @@ function scaleWorld(){return 256*Math.pow(2,zoom)}
 function screen(p){let s=scaleWorld();return {x:(p.x-center.x)*s+width/2,y:(p.y-center.y)*s+height/2}}
 function worldAt(x,y){const s=scaleWorld();return {x:center.x+(x-width/2)/s,y:center.y+(y-height/2)/s}}
 const projected=territory.map(t=>{const polys=t.geometry.type==='Polygon'?[t.geometry.coordinates]:t.geometry.coordinates;const rings=polys.map(poly=>poly.map(ring=>ring.map(p=>merc(...p))));let all=rings.flat(2);let minX=Math.min(...all.map(p=>p.x)), maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));return{name:t.name,rings,bounds:{minX,maxX,minY,maxY},label:{x:(minX+maxX)/2,y:(minY+maxY)/2}}});
+const outline=window.CITY_OUTLINE.map(p=>merc(...p));
 const cityBounds={minX:Math.min(...projected.map(p=>p.bounds.minX)),maxX:Math.max(...projected.map(p=>p.bounds.maxX)),minY:Math.min(...projected.map(p=>p.bounds.minY)),maxY:Math.max(...projected.map(p=>p.bounds.maxY))};
 const worldPoints=new Map(records.map(r=>[r.cct,merc(r.lon,r.lat)]));
 function fitBounds(b,pad=56){if(!width||!height)return;center={x:(b.minX+b.maxX)/2,y:(b.minY+b.maxY)/2};const size=Math.min(Math.max(100,width-pad*2)/Math.max(b.maxX-b.minX,.00002),Math.max(100,height-pad*2)/Math.max(b.maxY-b.minY,.00002));zoom=Math.min(16,Math.max(8,Math.log2(size/256)));ready=true;renderMap()}
@@ -129,8 +126,9 @@ function drawTiles(){const z=Math.floor(zoom),s=256*2**(zoom-z),cX=center.x*256*
 function pathTerritory(t){ctx.beginPath();for(const poly of t.rings)for(const ring of poly){for(let i=0;i<ring.length;i++){const p=screen(ring[i]);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath()}}
 function draw(){
  if(!width||!height||!ready)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#eee6d7';ctx.fillRect(0,0,width,height);
- let esri=$('base').value==='esri',street=esri?drawTiles():0;if(!esri){$('mapStatus').textContent='';$('attribution').textContent='Límites de alcaldías · INEGI | Coordenadas DPE'}
+ const street=drawTiles();
  for(const t of projected){pathTerritory(t);const selectedB=$('borough').value!=='all'&&normalize($('borough').value)===normalize(t.name);ctx.fillStyle=street?(selectedB?'#dfcc83aa':'#f5ebd41a'):(selectedB?'#e4d6ae':'#faf6ed');ctx.fill('evenodd');ctx.strokeStyle=selectedB?'#a57f2c':'#b8ab91';ctx.lineWidth=selectedB?2:1.05;ctx.stroke()}
+ ctx.beginPath();outline.forEach((v,i)=>{const p=screen(v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});ctx.closePath();ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#fffef8';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#611232';ctx.lineWidth=3;ctx.stroke();
  if(zoom<14.6){ctx.font=`${zoom<10.5?9:10}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';for(const t of projected){const p=screen(t.label);if(p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.strokeStyle='#fffef7df';ctx.lineWidth=3;ctx.strokeText(t.name,p.x,p.y);ctx.fillStyle='#6b665a';ctx.fillText(t.name,p.x,p.y)}}
  screenPoints=[];const radius=Math.max(4,Math.min(8.5,4.6+(zoom-10.5)*.55));
  const order=selected.slice().sort((a,b)=>((a.cct===active)?1:0)-((b.cct===active)?1:0));
