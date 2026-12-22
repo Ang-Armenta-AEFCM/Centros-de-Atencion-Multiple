@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de Educación Especial | CDMX</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="assets/gobierno-mexico.png" alt="Gobierno de México"></div>
+  <div class="heading"><h1>Visor de Educación Especial</h1><p>Ciudad de México · Estadística de inicio de ciclo 2024–2025</p></div>
+  <button id="sources" class="gold">Fuentes y cobertura</button>
+</header>
+<main>
+  <div class="workspace-title"><strong>Distribución de los servicios de Educación Especial</strong><button id="resetMap" class="secondary">Centrar CDMX</button></div>
+  <section class="overview" id="overview" aria-label="Estadística de la selección"></section>
+  <section class="map-card">
+    <details class="filters" open>
+      <summary><strong>Filtros</strong><small>Mostrar / ocultar</small></summary>
+      <div class="filter-body">
+        <div class="filter-grid">
+          <label>Tipo de servicio<select id="service"><option value="CAM">CAM</option><option value="UDEEI">UDEEI (USAER en 911)</option><option value="all">Todos los servicios</option></select></label>
+          <label>Alcaldía<select id="borough"></select></label>
+          <label>Turno<select id="shift"></select></label>
+          <label>Sostenimiento<select id="funding"></select></label>
+          <label>Variable cartográfica<select id="metric"></select></label>
+          <label class="search">Buscar CCT o nombre<input type="search" autocomplete="off" id="search" placeholder="Ej. 09DML0001W · Enter para localizar"></label>
+        </div>
+        <div id="disFilters" class="filter-grid subfilters hidden">
+          <label>Nivel de atención<select id="level"></select></label>
+          <label>Discapacidad u otra condición<select id="condition"></select></label>
+          <label>Sexo<select id="sex"><option value="2">Total registrado</option><option value="0">Hombres</option><option value="1">Mujeres</option></select></label>
+        </div>
+        <div class="filter-actions"><span id="filterStatus" role="status"></span><button id="clear" class="secondary">Limpiar filtros</button></div>
+      </div>
+    </details>
+    <details class="legend" open>
+      <summary><strong>Leyenda</strong><small id="legendCaption"></small></summary>
+      <div class="legend-body" id="legend"></div>
+    </details>
+    <div class="map-area" id="mapArea">
+      <canvas id="map" tabindex="0" aria-label="Mapa de la Ciudad de México. Usa flechas para desplazar y signos más o menos para zoom. La tabla permite seleccionar cualquier CCT."></canvas>
+      <div class="zoom"><button type="button" id="zoomIn" aria-label="Acercar">+</button><button type="button" id="zoomOut" aria-label="Alejar">−</button></div>
+      <div class="basemap"><label for="base">Mapa base</label><select id="base"><option value="local">Cartografía local</option><option value="esri">Esri · Calles</option></select></div>
+      <div id="mapStatus" class="map-status" aria-live="polite"></div>
+      <div id="attribution" class="attribution">Límites de alcaldías · INEGI | Coordenadas DPE</div>
+      <div class="scale" id="scale"></div>
+    </div>
+  </section>
+  <p class="method-note" id="methodNote"></p>
+  <section class="summary-panel">
+    <div class="section-head"><h2>Resumen de la selección</h2><button id="export" class="secondary">Descargar CSV de selección</button></div>
+    <h3>Distribución por alcaldía y servicio</h3>
+    <div class="table-scroll"><table id="boroughTable"></table></div>
+    <h3>Centros de trabajo</h3>
+    <div class="table-scroll list-scroll"><table id="schoolTable"></table></div>
+    <div class="pagination"><button id="prev" class="secondary">Anterior</button><span id="pageInfo"></span><button id="next" class="secondary">Siguiente</button></div>
+  </section>
+</main>
+<aside class="detail hidden" id="detail" aria-label="Ficha del centro de trabajo">
+  <div class="section-head"><h2 id="detailTitle">Ficha del CCT</h2><button id="closeDetail" aria-label="Cerrar ficha" class="close">×</button></div>
+  <div id="detailContent"></div>
+</aside>
+<dialog id="sourceDialog">
+  <div class="section-head"><h2>Fuentes y cobertura</h2><button id="closeSources" class="close" aria-label="Cerrar">×</button></div>
+  <ul>
+    <li><strong>Estadística 911 · inicio 2024–2025:</strong> 93 CCT CAM, incluidos 6 particulares. Totales de matrícula, grupos, docentes, directores, apoyo y personal cruzados por CCT y turno.</li>
+    <li><strong>Base especialudeiii:</strong> 604 CCT con coordenadas DPE; desglose de matrícula y grupos por nivel. Los 511 CCT con nivel «Especial - USAER» tienen denominación UDEEI.</li>
+    <li><strong>Base encontradosdiscapacidad:</strong> 87 CCT CAM federales con condiciones reportadas por nivel y sexo. Los seis particulares no tienen información de estas condiciones.</li>
+    <li><strong>Cartografía:</strong> límites de alcaldías de referencia INEGI. El mapa de calles Esri es opcional y requiere conexión; los puntos y límites locales funcionan sin internet.</li>
+  </ul>
+  <h3>Criterios de presentación</h3>
+  <p>En los CAM, tanto cero como ausencia de información se representan como N/D, por criterio solicitado. No equivale a afirmar inexistencia de estudiantes o personal. Para UDEEI se conservan los ceros reportados; grupos = 0 en la fuente y no se interpreta como ausencia de atención.</p>
+  <p>Las cifras de las condiciones se presentan exactamente por nivel y sexo, sin reconstruir totales ausentes. En preescolar, la fuente advierte que la dificultad severa de conducta no tiene total y el TDAH no tiene dato de hombres. No se combinan condiciones ni se interpretan como personas únicas.</p>
+  <p>CAM y UDEEI son servicios distintos. Las matrículas y personal se resumen por servicio, no como un universo único de estudiantes. Las sumas de valores disponibles no imputan faltantes.</p>
+</dialog>
+<script src="data/special.js"></script><script src="data/territory.js"></script><script src="script.js"></script>
+</body></html>
